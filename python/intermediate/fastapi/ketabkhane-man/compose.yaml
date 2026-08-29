@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ketabkhane_man
+      POSTGRES_PASSWORD: ketabkhane_man
+      POSTGRES_DB: ketabkhane_man
+    ports:
+      - "5854:5432"
+    volumes:
+      - ketabkhane_man_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ketabkhane_man -d ketabkhane_man"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8704:8000"
+    environment:
+      APP_NAME: KetabkhaneMan
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://ketabkhane_man:ketabkhane_man@db:5432/ketabkhane_man
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  ketabkhane_man_pg:

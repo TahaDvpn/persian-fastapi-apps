@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: rezerv_salon
+      POSTGRES_PASSWORD: rezerv_salon
+      POSTGRES_DB: rezerv_salon
+    ports:
+      - "5852:5432"
+    volumes:
+      - rezerv_salon_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rezerv_salon -d rezerv_salon"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8702:8000"
+    environment:
+      APP_NAME: RezervSalon
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://rezerv_salon:rezerv_salon@db:5432/rezerv_salon
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  rezerv_salon_pg:

@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: anbar_kala
+      POSTGRES_PASSWORD: anbar_kala
+      POSTGRES_DB: anbar_kala
+    ports:
+      - "5917:5432"
+    volumes:
+      - anbar_kala_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U anbar_kala -d anbar_kala"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6817:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8717:8000"
+    environment:
+      APP_NAME: AnbarKala
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://anbar_kala:anbar_kala@db:5432/anbar_kala
+      REDIS_URL: redis://redis:6379/0
+      CACHE_TTL_SECONDS: "30"
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  anbar_kala_pg:

@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: graphic_sefaresh
+      POSTGRES_PASSWORD: graphic_sefaresh
+      POSTGRES_DB: graphic_sefaresh
+    ports:
+      - "5928:5432"
+    volumes:
+      - graphic_sefaresh_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U graphic_sefaresh -d graphic_sefaresh"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6828:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8728:8000"
+    environment:
+      APP_NAME: GraphicSefaresh
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://graphic_sefaresh:graphic_sefaresh@db:5432/graphic_sefaresh
+      REDIS_URL: redis://redis:6379/0
+      CACHE_TTL_SECONDS: "30"
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  graphic_sefaresh_pg:

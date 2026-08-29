@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: travel_tour
+      POSTGRES_PASSWORD: travel_tour
+      POSTGRES_DB: travel_tour
+    ports:
+      - "5912:5432"
+    volumes:
+      - travel_tour_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U travel_tour -d travel_tour"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6812:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8712:8000"
+    environment:
+      APP_NAME: TravelTour
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://travel_tour:travel_tour@db:5432/travel_tour
+      REDIS_URL: redis://redis:6379/0
+      CACHE_TTL_SECONDS: "30"
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  travel_tour_pg:

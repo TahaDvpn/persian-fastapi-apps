@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: agahi_divar
+      POSTGRES_PASSWORD: agahi_divar
+      POSTGRES_DB: agahi_divar
+    ports:
+      - "5856:5432"
+    volumes:
+      - agahi_divar_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agahi_divar -d agahi_divar"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8706:8000"
+    environment:
+      APP_NAME: AgahiDivar
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://agahi_divar:agahi_divar@db:5432/agahi_divar
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  agahi_divar_pg:

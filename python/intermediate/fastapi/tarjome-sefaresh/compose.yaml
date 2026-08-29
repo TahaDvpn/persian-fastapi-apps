@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tarjome_sefaresh
+      POSTGRES_PASSWORD: tarjome_sefaresh
+      POSTGRES_DB: tarjome_sefaresh
+    ports:
+      - "5927:5432"
+    volumes:
+      - tarjome_sefaresh_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tarjome_sefaresh -d tarjome_sefaresh"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6827:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8727:8000"
+    environment:
+      APP_NAME: TarjomeSefaresh
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://tarjome_sefaresh:tarjome_sefaresh@db:5432/tarjome_sefaresh
+      REDIS_URL: redis://redis:6379/0
+      CACHE_TTL_SECONDS: "30"
+      NERKH_KALAME: "250"
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  tarjome_sefaresh_pg:

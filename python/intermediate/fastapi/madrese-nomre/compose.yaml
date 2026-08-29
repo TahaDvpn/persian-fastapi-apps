@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: madrese_nomre
+      POSTGRES_PASSWORD: madrese_nomre
+      POSTGRES_DB: madrese_nomre
+    ports:
+      - "5858:5432"
+    volumes:
+      - madrese_nomre_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U madrese_nomre -d madrese_nomre"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8708:8000"
+    environment:
+      APP_NAME: MadreseNomre
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://madrese_nomre:madrese_nomre@db:5432/madrese_nomre
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  madrese_nomre_pg:

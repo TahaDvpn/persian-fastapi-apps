@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: laptop_service
+      POSTGRES_PASSWORD: laptop_service
+      POSTGRES_DB: laptop_service
+    ports:
+      - "5937:5432"
+    volumes:
+      - laptop_service_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U laptop_service -d laptop_service"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6837:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8737:8000"
+    environment:
+      APP_NAME: LaptopService
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://laptop_service:laptop_service@db:5432/laptop_service
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: http://localhost:3000
+      CACHE_TTL_SECONDS: "60"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  laptop_service_pg:

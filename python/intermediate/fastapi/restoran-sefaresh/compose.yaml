@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: restoran_sefaresh
+      POSTGRES_PASSWORD: restoran_sefaresh
+      POSTGRES_DB: restoran_sefaresh
+    ports:
+      - "5860:5432"
+    volumes:
+      - restoran_sefaresh_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U restoran_sefaresh -d restoran_sefaresh"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8710:8000"
+    environment:
+      APP_NAME: RestoranSefaresh
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://restoran_sefaresh:restoran_sefaresh@db:5432/restoran_sefaresh
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  restoran_sefaresh_pg:

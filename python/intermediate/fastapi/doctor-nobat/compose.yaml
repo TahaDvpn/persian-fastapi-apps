@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: doctor_nobat
+      POSTGRES_PASSWORD: doctor_nobat
+      POSTGRES_DB: doctor_nobat
+    ports:
+      - "5924:5432"
+    volumes:
+      - doctor_nobat_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U doctor_nobat -d doctor_nobat"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6824:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8724:8000"
+    environment:
+      APP_NAME: DoctorNobat
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://doctor_nobat:doctor_nobat@db:5432/doctor_nobat
+      REDIS_URL: redis://redis:6379/0
+      CACHE_TTL_SECONDS: "30"
+      BUFFER_MINUTES: "10"
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  doctor_nobat_pg:

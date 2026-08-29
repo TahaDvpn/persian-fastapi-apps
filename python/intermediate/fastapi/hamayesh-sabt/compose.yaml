@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: hamayesh_sabt
+      POSTGRES_PASSWORD: hamayesh_sabt
+      POSTGRES_DB: hamayesh_sabt
+    ports:
+      - "5920:5432"
+    volumes:
+      - hamayesh_sabt_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hamayesh_sabt -d hamayesh_sabt"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6820:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8720:8000"
+    environment:
+      APP_NAME: HamayeshSabt
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://hamayesh_sabt:hamayesh_sabt@db:5432/hamayesh_sabt
+      REDIS_URL: redis://redis:6379/0
+      CACHE_TTL_SECONDS: "30"
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  hamayesh_sabt_pg:

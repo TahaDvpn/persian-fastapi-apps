@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: nazar_sanji
+      POSTGRES_PASSWORD: nazar_sanji
+      POSTGRES_DB: nazar_sanji
+    ports:
+      - "5853:5432"
+    volumes:
+      - nazar_sanji_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nazar_sanji -d nazar_sanji"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8703:8000"
+    environment:
+      APP_NAME: NazarSanji
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://nazar_sanji:nazar_sanji@db:5432/nazar_sanji
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  nazar_sanji_pg:

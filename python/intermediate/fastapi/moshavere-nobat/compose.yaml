@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: moshavere_nobat
+      POSTGRES_PASSWORD: moshavere_nobat
+      POSTGRES_DB: moshavere_nobat
+    ports:
+      - "5857:5432"
+    volumes:
+      - moshavere_nobat_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U moshavere_nobat -d moshavere_nobat"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8707:8000"
+    environment:
+      APP_NAME: MoshavereNobat
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://moshavere_nobat:moshavere_nobat@db:5432/moshavere_nobat
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  moshavere_nobat_pg:

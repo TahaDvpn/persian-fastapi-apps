@@ -1,0 +1,55 @@
+# Local / secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.sqlite3
+.pytest_tmp/
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/dist-ssr/
+.nuxt/
+.output/
+.data/
+.vite/
+
+# IDE / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Helper / junk (not portfolio apps)
+.testvenv/
+.djtestvenv/
+.pytest_tmp/
+_scaffold/
+
+# C++ / Verilog build
+**/build/
+*.o
+*.exe
+*.out
+
+# Logs
+*.log

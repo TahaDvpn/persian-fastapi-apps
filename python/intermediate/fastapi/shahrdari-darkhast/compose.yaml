@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shahrdari_darkhast
+      POSTGRES_PASSWORD: shahrdari_darkhast
+      POSTGRES_DB: shahrdari_darkhast
+    ports:
+      - "5922:5432"
+    volumes:
+      - shahrdari_darkhast_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shahrdari_darkhast -d shahrdari_darkhast"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6822:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8722:8000"
+    environment:
+      APP_NAME: ShahrdariDarkhast
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://shahrdari_darkhast:shahrdari_darkhast@db:5432/shahrdari_darkhast
+      REDIS_URL: redis://redis:6379/0
+      CACHE_TTL_SECONDS: "30"
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  shahrdari_darkhast_pg:

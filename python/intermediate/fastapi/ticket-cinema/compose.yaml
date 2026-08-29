@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ticket_cinema
+      POSTGRES_PASSWORD: ticket_cinema
+      POSTGRES_DB: ticket_cinema
+    ports:
+      - "5919:5432"
+    volumes:
+      - ticket_cinema_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticket_cinema -d ticket_cinema"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6819:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8719:8000"
+    environment:
+      APP_NAME: TicketCinema
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://ticket_cinema:ticket_cinema@db:5432/ticket_cinema
+      REDIS_URL: redis://redis:6379/0
+      CACHE_TTL_SECONDS: "30"
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  ticket_cinema_pg:

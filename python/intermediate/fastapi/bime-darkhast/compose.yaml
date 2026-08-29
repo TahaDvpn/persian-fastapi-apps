@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bime_darkhast
+      POSTGRES_PASSWORD: bime_darkhast
+      POSTGRES_DB: bime_darkhast
+    ports:
+      - "5915:5432"
+    volumes:
+      - bime_darkhast_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bime_darkhast -d bime_darkhast"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6815:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8715:8000"
+    environment:
+      APP_NAME: BimeDarkhast
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://bime_darkhast:bime_darkhast@db:5432/bime_darkhast
+      REDIS_URL: redis://redis:6379/0
+      CACHE_TTL_SECONDS: "30"
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  bime_darkhast_pg:

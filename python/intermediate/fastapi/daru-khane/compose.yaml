@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: daru_khane
+      POSTGRES_PASSWORD: daru_khane
+      POSTGRES_DB: daru_khane
+    ports:
+      - "5859:5432"
+    volumes:
+      - daru_khane_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U daru_khane -d daru_khane"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8709:8000"
+    environment:
+      APP_NAME: DaruKhane
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://daru_khane:daru_khane@db:5432/daru_khane
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  daru_khane_pg:

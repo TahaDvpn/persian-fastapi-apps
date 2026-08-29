@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: hesab_yar
+      POSTGRES_PASSWORD: hesab_yar
+      POSTGRES_DB: hesab_yar
+    ports:
+      - "5851:5432"
+    volumes:
+      - hesab_yar_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hesab_yar -d hesab_yar"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8701:8000"
+    environment:
+      APP_NAME: HesabYar
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://hesab_yar:hesab_yar@db:5432/hesab_yar
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  hesab_yar_pg:

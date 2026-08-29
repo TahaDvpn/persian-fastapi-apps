@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: taxi_yab
+      POSTGRES_PASSWORD: taxi_yab
+      POSTGRES_DB: taxi_yab
+    ports:
+      - "5855:5432"
+    volumes:
+      - taxi_yab_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taxi_yab -d taxi_yab"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8705:8000"
+    environment:
+      APP_NAME: TaxiYab
+      APP_ENV: docker
+      DATABASE_URL: postgresql+psycopg://taxi_yab:taxi_yab@db:5432/taxi_yab
+      CORS_ORIGINS: http://localhost:3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  taxi_yab_pg:
